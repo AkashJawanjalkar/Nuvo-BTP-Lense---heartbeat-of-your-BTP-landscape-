@@ -1,0 +1,1 @@
+using DomoService as service from '../../srv/service';

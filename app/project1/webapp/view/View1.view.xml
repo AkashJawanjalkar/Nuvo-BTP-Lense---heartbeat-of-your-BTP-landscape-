@@ -1,0 +1,898 @@
+<mvc:View
+    xmlns:tnt="sap.tnt"
+    xmlns:cards="sap.f.cards"
+    xmlns:core="sap.ui.core"
+    controllerName="project1.controller.View1"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:layout="sap.ui.layout"
+    displayBlock="true"
+    xmlns:viz="sap.viz.ui5.controls"
+    xmlns:chart="sap.suite.ui.commons"
+>
+    <Page id="page">
+        <IconTabBar
+            id="idIconTabBarNoIcons"
+            expanded="{device>/isNoPhone}"
+            class="sapUiResponsiveContentPadding"
+            select="onIconTabSelect "
+        >
+            <items>
+                <IconTabFilter
+                    icon="sap-icon://trend-up"
+                    text="Usages Monitor"
+                    key="info"
+                    design="Horizontal"
+                >
+                    <Panel
+                        class="sapUiSmallMarginTop"
+                        id="filtersection"
+                        visible="true"
+                        width="100%"
+                        height="150px"
+                    >
+                        <headerToolbar>
+                            <OverflowToolbar>
+                                <!-- LEFT SIDE -->
+                                <Title text="Filter BY" />
+
+                                <ToolbarSpacer />
+                                <!-- pushes items to right -->
+
+                                <!-- RIGHT SIDE -->
+                                <Label
+                                    text="From:"
+                                    class="sapUiTinyMarginEnd"
+                                />
+
+                                <DatePicker
+                                    id="FromDatepicker"
+                                    displayFormat="MMMM, yyyy"
+                                    valueFormat="yyyy-MM-dd"
+                                    width="15rem"
+                                    placeholder="Select Month"
+                                    change="handleChange"
+                                    class="sapUiSmallMarginEnd"
+                                />
+
+                                <Label
+                                    text="To:"
+                                    class="sapUiTinyMarginEnd"
+                                />
+
+                                <DatePicker
+                                    id="ToDatepicker"
+                                    displayFormat="MMMM, yyyy"
+                                    valueFormat="yyyy-MM-dd"
+                                    width="15rem"
+                                    placeholder="Select Month"
+                                    change="handleChange"
+                                />
+
+                                <Button
+                                    text="Load Data"
+                                    icon="sap-icon://refresh"
+                                    type="Emphasized"
+                                    class="sapUiMediumMarginBegin"
+                                    press=".onLoadData"
+                                />
+                            </OverflowToolbar>
+                        </headerToolbar>
+
+                        <HBox
+                            justifyContent="SpaceBetween"
+                            width="100%"
+                            id="filters"
+                            visible="false"
+                        >
+                            <!-- GLOBAL ACCOUNT -->
+                            <VBox>
+                                <Label
+                                    text="Global Account"
+                                    class="sapUiSmallMarginEnd"
+                                />
+                                <MultiComboBox
+                                    id="cbGA"
+                                    placeholder="All Global Account"
+                                    selectionFinish=".onFilterChange"
+                                    items="{gaModel>/}"
+                                    width="250px"
+                                    visible="true"
+                                >
+                                    <core:Item
+                                        key="{gaModel>key}"
+                                        text="{gaModel>text}"
+                                    />
+                                </MultiComboBox>
+
+                                <!-- shown when exactly one value exists -->
+                                <Text
+                                    id="txtGA"
+                                    visible="false"
+                                    class="sapUiSmallMarginTop"
+                                />
+                            </VBox>
+
+                            <!-- SUBACCOUNT -->
+                            <VBox>
+                                <Label
+                                    text="Subaccount"
+                                    class="sapUiSmallMarginEnd"
+                                />
+                                <MultiComboBox
+                                    id="cbSA"
+                                    placeholder="All Subaccount"
+                                    selectionFinish=".onFilterChange"
+                                    items="{saModel>/}"
+                                    width="250px"
+                                    visible="true"
+                                >
+                                    <core:Item
+                                        key="{saModel>key}"
+                                        text="{saModel>text}"
+                                    />
+                                </MultiComboBox>
+
+                                <Text
+                                    id="txtSA"
+                                    visible="false"
+                                    class="sapUiSmallMarginTop"
+                                />
+                            </VBox>
+
+                            <!-- SERVICE -->
+                            <VBox>
+                                <Label
+                                    text="Service"
+                                    class="sapUiSmallMarginEnd"
+                                />
+                                <MultiComboBox
+                                    id="cbSrv"
+                                    placeholder="All Service"
+                                    selectionFinish=".onFilterChange"
+                                    items="{srvModel>/}"
+                                    width="250px"
+                                    visible="true"
+                                >
+                                    <core:Item
+                                        key="{srvModel>key}"
+                                        text="{srvModel>text}"
+                                    />
+                                </MultiComboBox>
+
+                                <Text
+                                    id="txtSrv"
+                                    visible="false"
+                                    class="sapUiSmallMarginTop"
+                                />
+                            </VBox>
+
+                            <!-- SPACE -->
+                            <VBox>
+                                <Label
+                                    text="Space"
+                                    class="sapUiSmallMarginEnd"
+                                />
+                                <MultiComboBox
+                                    id="cbSpc"
+                                    placeholder="All Space"
+                                    selectionFinish=".onFilterChange"
+                                    items="{spcModel>/}"
+                                    width="250px"
+                                    visible="true"
+                                >
+                                    <core:Item
+                                        key="{spcModel>key}"
+                                        text="{spcModel>text}"
+                                    />
+                                </MultiComboBox>
+
+                                <Text
+                                    id="txtSpc"
+                                    visible="false"
+                                    class="sapUiSmallMarginTop"
+                                />
+                            </VBox>
+                        </HBox>
+                    </Panel>
+
+                    <HBox
+                        id="statCardsection"
+                        justifyContent="SpaceBetween"
+                        width="100%"
+                        class="sapUiSmallMarginTop sapUiSmallMarginBottom"
+                        visible="false"
+                    >
+                        <!-- Total Usage -->
+                        <VBox class="kpiCard">
+                            <HBox
+                                justifyContent="SpaceBetween"
+                                alignItems="Center"
+                            >
+                                <VBox>
+                                    <Text
+                                        text="Total Usage"
+                                        class="kpiTitle"
+                                    />
+                                    <ObjectStatus
+                                        id="txtTotalUsage"
+                                        text="0"
+                                        class="kpiValue"
+                                    />
+                                </VBox>
+
+                                <Avatar
+                                    displaySize="M"
+                                    backgroundColor="Accent6"
+                                    src="sap-icon://business-objects-experience"
+                                />
+                            </HBox>
+                        </VBox>
+
+
+                        <!-- subaccount -->
+
+                        <VBox class="kpiCard">
+                            <HBox
+                                justifyContent="SpaceBetween"
+                                alignItems="Center"
+                            >
+                                <VBox>
+                                    <Text
+                                        text="Subaccounts"
+                                        class="kpiTitle"
+                                    />
+                                    <ObjectStatus
+                                        id="txtSubAccounts"
+                                        text="0"
+                                        class="kpiValue"
+                                    />
+                                </VBox>
+
+                                <Avatar
+                                    displaySize="M"
+                                    backgroundColor="Accent8"
+                                    src="sap-icon://credit-card"
+                                />
+                            </HBox>
+                        </VBox>
+
+                        <!-- Services -->
+                        <VBox class="kpiCard">
+                            <HBox
+                                justifyContent="SpaceBetween"
+                                alignItems="Center"
+                            >
+                                <VBox>
+                                    <Text
+                                        text="Services"
+                                        class="kpiTitle"
+                                    />
+                                    <ObjectStatus
+                                        id="txtServices"
+                                        text="0"
+                                        class="kpiValue"
+                                    />
+                                </VBox>
+
+                                <Avatar
+                                    displaySize="M"
+                                    backgroundColor="Accent3"
+                                    src="sap-icon://official-service"
+                                />
+                            </HBox>
+                        </VBox>
+
+                        <!-- Subaccounts -->
+                        
+
+                        <!-- Spaces -->
+                        <VBox class="kpiCard">
+                            <HBox
+                                justifyContent="SpaceBetween"
+                                alignItems="Center"
+                            >
+                                <VBox>
+                                    <Text
+                                        text="Spaces"
+                                        class="kpiTitle"
+                                    />
+                                    <ObjectStatus
+                                        id="txtSpaces"
+                                        text="0"
+                                        class="kpiValue"
+                                    />
+                                </VBox>
+
+                                <Avatar
+                                    displaySize="M"
+                                    backgroundColor="Accent1"
+                                    src="sap-icon://step"
+                                />
+                            </HBox>
+                        </VBox>
+                    </HBox>
+                    <Panel
+    visible="false"
+    id="UsageDetails"
+>
+    <headerToolbar>
+        <OverflowToolbar>
+
+            <!-- Left: Title -->
+            <Title text="Usage Details" />
+
+            <!-- Left: Record Count -->
+            <ObjectStatus
+                id="usageRecordCount"
+                text="0 Records"
+                state="Information"
+                inverted="false"
+                class="sapUiSmallMarginBegin"
+            />
+
+            <!-- Pushes button to right -->
+            <ToolbarSpacer />
+
+            <!-- Right: Download Button -->
+            <Button
+                id="downloadUsageBtn"
+                icon="sap-icon://download"
+                text="Download"
+                type="Emphasized"
+                press=".onDownloadData"
+            />
+
+        </OverflowToolbar>
+    </headerToolbar>
+
+    <VBox
+        id="usageTableContainer"
+        height="600px"
+    />
+
+</Panel>
+
+                </IconTabFilter>
+
+                <!-- secondtab -->
+
+                <IconTabFilter
+                    icon="sap-icon://paid-leave"
+                    text="Cost Analysis"
+                    key="cost"
+                    design="Horizontal"
+                    iconColor="Critical"
+                >
+                    <Panel id="costFilterPanel">
+                        <headerToolbar>
+                            <OverflowToolbar>
+                                <!-- LEFT SIDE -->
+                                <Title text="Filter BY" />
+
+                                <ToolbarSpacer />
+                                <!-- pushes items to right -->
+
+                                <!-- RIGHT SIDE -->
+                                <Label
+                                    text="From:"
+                                    class="sapUiTinyMarginEnd"
+                                />
+
+                                <DatePicker
+                                    id="FromDatepickercost"
+                                    displayFormat="MMMM, yyyy"
+                                    valueFormat="yyyy-MM-dd"
+                                    width="15rem"
+                                    placeholder="Select Month"
+                                    change="handleChange"
+                                    class="sapUiSmallMarginEnd"
+                                />
+
+                                <Label
+                                    text="To:"
+                                    class="sapUiTinyMarginEnd"
+                                />
+
+                                <DatePicker
+                                    id="ToDatepickercost"
+                                    displayFormat="MMMM, yyyy"
+                                    valueFormat="yyyy-MM-dd"
+                                    width="15rem"
+                                    placeholder="Select Month"
+                                    change="handleChange"
+                                  
+                                    
+                                />
+
+
+                                
+
+
+                                <Button
+                                    text="Load Data"
+                                    icon="sap-icon://refresh"
+                                    type="Emphasized"
+                                    class="sapUiMediumMarginBegin"
+                                    press=".costAnalysis"
+                                />
+                            </OverflowToolbar>
+                        </headerToolbar>
+
+                        <HBox
+                            justifyContent="SpaceBetween"
+                            width="100%"
+                            visible="false"
+                            id="costtab"
+                        >
+                            <!-- Global Account -->
+                            <VBox>
+                                <Label
+                                    text="Global Account"
+                                    class="sapUiSmallMarginEnd"
+                                />
+                                <MultiComboBox
+                                    id="globalAccountFilter"
+                                    width="250px"
+                                    placeholder=" All Global Account"
+                                    items="{globalAccountsModel>/items}"
+                                    selectionChange=".onFilterChangeCOST"
+                                >
+                                    <core:Item
+                                        key="{globalAccountsModel>key}"
+                                        text="{globalAccountsModel>text}"
+                                    />
+                                </MultiComboBox>
+
+                                <!-- TEXT for 1-value case -->
+                                <Text
+                                    id="globalAccountText"
+                                    visible="false"
+                                    class="sapUiSmallMarginTop"
+                                />
+                            </VBox>
+
+                            <!-- Subaccount -->
+                            <VBox>
+                                <Label
+                                    text="Subaccount"
+                                    class="sapUiSmallMarginEnd"
+                                />
+                                <MultiComboBox
+                                    id="subaccountFilter"
+                                    width="250px"
+                                    placeholder=" All Subaccount"
+                                    items="{subaccountsModel>/items}"
+                                    selectionChange=".onFilterChangeCOST"
+                                >
+                                    <core:Item
+                                        key="{subaccountsModel>key}"
+                                        text="{subaccountsModel>text}"
+                                    />
+                                </MultiComboBox>
+
+                                <Text
+                                    id="subaccountText"
+                                    visible="false"
+                                    class="sapUiSmallMarginTop"
+                                />
+                            </VBox>
+
+                            <!-- Service -->
+                            <VBox>
+                                <Label
+                                    text="Service"
+                                    class="sapUiSmallMarginEnd"
+                                />
+                                <MultiComboBox
+                                    id="serviceFilter"
+                                    width="250px"
+                                    placeholder=" All Service"
+                                    items="{servicesModel>/items}"
+                                    selectionChange=".onFilterChangeCOST"
+                                >
+                                    <core:Item
+                                        key="{servicesModel>key}"
+                                        text="{servicesModel>text}"
+                                    />
+                                </MultiComboBox>
+
+                                <Text
+                                    id="serviceText"
+                                    visible="false"
+                                    class="sapUiSmallMarginTop"
+                                />
+                            </VBox>
+
+                            <!-- Report Year Month -->
+                            <VBox>
+                                <Label
+                                    text="Report Year Month"
+                                    class="sapUiSmallMarginEnd"
+                                />
+                                <MultiComboBox
+                                    id="reportMonthFilter"
+                                    width="250px"
+                                    placeholder=" All Report Year Month"
+                                    items="{reportMonthsModel>/items}"
+                                    selectionChange=".onFilterChangeCOST"
+                                >
+                                    <core:Item
+                                        key="{reportMonthsModel>key}"
+                                        text="{reportMonthsModel>text}"
+                                    />
+                                </MultiComboBox>
+
+                                <Text
+                                    id="reportMonthText"
+                                    visible="false"
+                                    class="sapUiSmallMarginTop"
+                                />
+                            </VBox>
+                        </HBox>
+                    </Panel>
+
+                    <Panel
+                        class="noRoundedPanel noPanelPadding noMargin smallTop"
+                    >
+                        <VBox
+                            width="100%"
+                            class="customCard"
+                        >
+                            <HBox>
+                                <core:Icon
+                                    src="sap-icon://money-bills"
+                                    size="2rem"
+                                    color="White"
+                                    class="sapUiTinyMarginEnd"
+                                />
+                                <Text
+                                    text="Total Cost"
+                                    class="titleText"
+                                />
+                            </HBox>
+
+                            <!-- Add ID so we can update total dynamically -->
+                            <Title
+                                id="totalCostTitle"
+                                text="EUR 0.00"
+                                class="valueText"
+                            />
+                            <Text
+                                id="totalCostSubtitle"
+                                text="Based on 0 records"
+                                class="subtitleText"
+                            />
+                        </VBox>
+                    </Panel>
+
+                    <Panel
+                        class="sapUiSmallMarginTop"
+                        id="CostAnalysis"
+                        visible="false"
+                    >
+                        <headerToolbar>
+                            <OverflowToolbar>
+                                <Title text="Cost Details" />
+
+                                <!-- Spacer pushes button to the right -->
+                                <ToolbarSpacer />
+
+                                <!-- Download Button -->
+                                <Button
+                                    id="downloadCostBtn"
+                                    icon="sap-icon://download"
+                                    text="Download"
+                                   press=".onDownloadData"
+                                    type="Emphasized"
+                                />
+                            </OverflowToolbar>
+                        </headerToolbar>
+
+                        <VBox
+                            id="costTableContainer"
+                            height="450px"
+                        />
+                    </Panel>
+                </IconTabFilter>
+
+                <IconTabFilter
+                    icon="sap-icon://vertical-bar-chart-2"
+                    text="Reporting"
+                    key="reporting"
+                    design="Horizontal"
+                >
+                    <Panel class="sapUiSmallMargin">
+                        <!-- RIGHT SIDE BUTTONS -->
+                        <HBox
+                            width="100%"
+                            justifyContent="SpaceBetween"
+                            alignItems="Center"
+                        >
+                            <Title
+                                text="Analytics Dashboard"
+                                level="H4"
+                            />
+
+                            <HBox>
+                                <Button
+                                    id="btnUsageAnalytics"
+                                    text="Usage Analytics"
+                                    class="smallBtn"
+                                    press=".onUsageAnalytics"
+                                />
+
+                                <Button
+                                    id="btnCostAnalytics"
+                                    text="Cost Analytics"
+                                    class="sapUiTinyMarginBegin smallBtn"
+                                    press=".onCostAnalytics"
+                                />
+                            </HBox>
+                        </HBox>
+                    </Panel>
+
+                    <VBox
+                        class="sapUiSmallMargin"
+                        width="100%"
+                    >
+                        <VBox
+                            id="usageSection"
+                            visible="true"
+                        >
+                            <!--  FIRST ROW : SERVICE + SUBACCOUNT -->
+                            <HBox
+                                width="100%"
+                                justifyContent="SpaceBetween"
+                            >
+                                <!-- LEFT CHART : SERVICE USAGE -->
+                                <VBox width="48%">
+                                    <chart:ChartContainer
+                                        id="serviceUsageChartContainer"
+                                        showFullScreen="true"
+                                        showPersonalization="true"
+                                        title="Top Service Usage"
+                                    >
+                                        <chart:content>
+                                            <chart:ChartContainerContent
+                                                icon="sap-icon://bar-chart"
+                                                title="Usage Chart"
+                                            >
+                                                <chart:content>
+                                                    <viz:VizFrame
+                                                        id="serviceUsageChart"
+                                                        height="500px"
+                                                        width="100%"
+                                                        vizType="column"
+                                                        uiConfig="{applicationSet:'fiori'}"
+                                                    />
+                                                </chart:content>
+                                            </chart:ChartContainerContent>
+                                        </chart:content>
+                                    </chart:ChartContainer>
+                                </VBox>
+
+                                <!-- RIGHT CHART : SUBACCOUNT USAGE -->
+                                <VBox width="48%">
+                                    <chart:ChartContainer
+                                        id="subAccountUsageChartContainer"
+                                        showFullScreen="true"
+                                        showPersonalization="true"
+                                        title="Usage by Subaccount"
+                                    >
+                                        <chart:content>
+                                            <chart:ChartContainerContent
+                                                icon="sap-icon://pie-chart"
+                                                title="Subaccount Usage"
+                                            >
+                                                <chart:content>
+                                                    <viz:VizFrame
+                                                        id="subAccountUsageChart"
+                                                        height="500px"
+                                                        width="100%"
+                                                        vizType="pie"
+                                                        uiConfig="{applicationSet:'fiori'}"
+                                                    />
+                                                </chart:content>
+                                            </chart:ChartContainerContent>
+                                        </chart:content>
+                                    </chart:ChartContainer>
+                                </VBox>
+                            </HBox>
+
+                            <!--  SECOND ROW : MONTHLY TREND + SPACE DISTRIBUTION -->
+                            <HBox
+                                width="100%"
+                                justifyContent="SpaceBetween"
+                                class="sapUiSmallMarginTop"
+                            >
+                                <!-- LEFT CHART : MONTHLY USAGE TREND -->
+                                <VBox width="48%">
+                                    <chart:ChartContainer
+                                        id="monthlyUsageTrendChartContainer"
+                                        showFullScreen="true"
+                                        showPersonalization="true"
+                                        title="Monthly Usage Trend"
+                                    >
+                                        <chart:content>
+                                            <chart:ChartContainerContent
+                                                icon="sap-icon://line-chart"
+                                                title="Trend"
+                                            >
+                                                <chart:content>
+                                                    <viz:VizFrame
+                                                        id="monthlyUsageTrendChart"
+                                                        height="500px"
+                                                        width="100%"
+                                                        vizType="line"
+                                                        uiConfig="{applicationSet:'fiori'}"
+                                                    />
+                                                </chart:content>
+                                            </chart:ChartContainerContent>
+                                        </chart:content>
+                                    </chart:ChartContainer>
+                                </VBox>
+
+                                <!-- RIGHT CHART : SPACE DISTRIBUTION -->
+                                <VBox width="48%">
+                                    <chart:ChartContainer
+                                        id="spaceDistributionChartContainer"
+                                        showFullScreen="true"
+                                        showPersonalization="true"
+                                        title="Space Distribution"
+                                    >
+                                        <chart:content>
+                                            <chart:ChartContainerContent
+                                                icon="sap-icon://pie-chart"
+                                                title="Space Distribution"
+                                            >
+                                                <chart:content>
+                                                    <viz:VizFrame
+                                                        id="spaceDistributionChart"
+                                                        height="500px"
+                                                        width="100%"
+                                                        vizType="donut"
+                                                        uiConfig="{applicationSet:'fiori'}"
+                                                    />
+                                                </chart:content>
+                                            </chart:ChartContainerContent>
+                                        </chart:content>
+                                    </chart:ChartContainer>
+                                </VBox>
+                            </HBox>
+                        </VBox>
+
+                        <VBox
+                            id="costSection"
+                            visible="false"
+                        >
+                            <!-- CostAnalysis -->
+                            <!-- Cost Analysis Section -->
+
+                            <!--  FIRST ROW : SERVICE + SUBACCOUNT -->
+                            <HBox
+                                width="100%"
+                                justifyContent="SpaceBetween"
+                            >
+                                <!-- LEFT CHART : TOP SERVICES BY COST -->
+                                <VBox width="48%">
+                                    <chart:ChartContainer
+                                        id="topServicesByCostContainer"
+                                        showFullScreen="true"
+                                        showPersonalization="true"
+                                        title="Top Services by Cost"
+                                    >
+                                        <chart:content>
+                                            <chart:ChartContainerContent
+                                                icon="sap-icon://bar-chart"
+                                                title="Top Services by Cost"
+                                            >
+                                                <chart:content>
+                                                    <viz:VizFrame
+                                                        id="topServicesByCostChart"
+                                                        height="500px"
+                                                        width="100%"
+                                                        vizType="column"
+                                                        uiConfig="{applicationSet:'fiori'}"
+                                                    />
+                                                </chart:content>
+                                            </chart:ChartContainerContent>
+                                        </chart:content>
+                                    </chart:ChartContainer>
+                                </VBox>
+
+                                <!-- RIGHT CHART : COST BY SUBACCOUNT -->
+                                <VBox width="48%">
+                                    <chart:ChartContainer
+                                        id="costBySubaccountContainer"
+                                        showFullScreen="true"
+                                        showPersonalization="true"
+                                        title="Cost by Subaccount"
+                                    >
+                                        <chart:content>
+                                            <chart:ChartContainerContent
+                                                icon="sap-icon://pie-chart"
+                                                title="Cost by Subaccount"
+                                            >
+                                                <chart:content>
+                                                    <viz:VizFrame
+                                                        id="costBySubaccountChart"
+                                                        height="500px"
+                                                        width="100%"
+                                                        vizType="pie"
+                                                        uiConfig="{applicationSet:'fiori'}"
+                                                    />
+                                                </chart:content>
+                                            </chart:ChartContainerContent>
+                                        </chart:content>
+                                    </chart:ChartContainer>
+                                </VBox>
+                            </HBox>
+
+                            <!--  SECOND ROW : MONTHLY COST TREND + COST BY PLAN -->
+                            <HBox
+                                width="100%"
+                                justifyContent="SpaceBetween"
+                                class="sapUiSmallMarginTop"
+                            >
+                                <!-- LEFT CHART : MONTHLY COST TREND -->
+                                <VBox width="48%">
+                                    <chart:ChartContainer
+                                        id="monthlyCostTrendContainer"
+                                        showFullScreen="true"
+                                        showPersonalization="true"
+                                        title="Monthly Cost Trend"
+                                    >
+                                        <chart:content>
+                                            <chart:ChartContainerContent
+                                                icon="sap-icon://line-chart"
+                                                title="Monthly Cost Trend"
+                                            >
+                                                <chart:content>
+                                                    <viz:VizFrame
+                                                        id="monthlyCostTrendChart"
+                                                        height="500px"
+                                                        width="100%"
+                                                        vizType="line"
+                                                        uiConfig="{applicationSet:'fiori'}"
+                                                    />
+                                                </chart:content>
+                                            </chart:ChartContainerContent>
+                                        </chart:content>
+                                    </chart:ChartContainer>
+                                </VBox>
+
+                                <!-- RIGHT CHART : COST BY PLAN -->
+                                <VBox width="48%">
+                                    <chart:ChartContainer
+                                        id="costByPlanContainer"
+                                        showFullScreen="true"
+                                        showPersonalization="true"
+                                        title="Cost by Plan"
+                                    >
+                                        <chart:content>
+                                            <chart:ChartContainerContent
+                                                icon="sap-icon://pie-chart"
+                                                title="Cost by Plan"
+                                            >
+                                                <chart:content>
+                                                    <viz:VizFrame
+                                                        id="costByPlanChart"
+                                                        height="500px"
+                                                        width="100%"
+                                                        vizType="donut"
+                                                        uiConfig="{applicationSet:'fiori'}"
+                                                    />
+                                                </chart:content>
+                                            </chart:ChartContainerContent>
+                                        </chart:content>
+                                    </chart:ChartContainer>
+                                </VBox>
+                            </HBox>
+                        </VBox>
+                    </VBox>
+                </IconTabFilter>
+            </items>
+        </IconTabBar>
+    </Page>
+</mvc:View>

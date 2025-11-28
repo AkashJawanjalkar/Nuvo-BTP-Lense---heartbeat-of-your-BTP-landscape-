@@ -1,0 +1,48 @@
+POST http://localhost:36385/odata/v4/domo/getAccessToken
+Content-Type: application/json
+
+{
+
+}
+
+
+
+####
+
+POST http://localhost:40689/odata/v4/domo/ConstData
+Content-Type: application/json
+
+{
+
+}
+
+###
+POST http://localhost:34465/odata/v4/domo/getUsages
+Content-Type: application/json
+
+{
+  "fromDate": "202410",
+  "toDate": "202410"
+}
+
+
+#####
+
+
+### Fetch usage WITH parameters
+POST http://localhost:4004/odata/v4/domo/fetchUsage
+Content-Type: application/json
+
+{
+  "fromDate": "202511",
+  "toDate":   "202511"
+}
+
+
+### Fetch usage WITH parameters
+POST http://localhost:4004/odata/v4/domo/fetchCost
+Content-Type: application/json
+
+{
+
+}

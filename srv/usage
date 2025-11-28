@@ -1,0 +1,3 @@
+import { getAccessToken } from '../srv/auth.js';
+import dotenv from 'dotenv';
+dotenv.config();

@@ -1,0 +1,179 @@
+/* Enter your custom styles here */
+
+.statCard {
+    background: #ffffff;
+    border-radius: 16px;
+    padding: 20px;
+    width: 240px;
+    margin-right: 20px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+}
+ 
+.statTitle {
+    font-size: 14px;
+    color: #555;
+}
+ 
+.statValue {
+    font-size: 22px;
+    font-weight: 700;
+    color: #001f3f;
+    margin-top: 4px;
+}
+ 
+.iconBox {
+    background: #e8efff;
+    padding: 10px;
+    border-radius: 12px;
+}
+ 
+.iconBoxGreen {
+    background: #eaffe8;
+    padding: 10px;
+    border-radius: 12px;
+}
+ 
+.iconBoxOrange {
+    background: #fff1db;
+    padding: 10px;
+    border-radius: 12px;
+}
+ 
+.iconBoxBlue {
+    background: #dff8ff;
+    padding: 10px;
+    border-radius: 12px;
+}
+
+/* Panel rounding + shadow */
+.noRoundedPanel .sapMPanelBG,
+.noRoundedPanel .sapMPanelContent,
+.noRoundedPanel {
+    border-radius: 12px !important;
+    overflow: hidden;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);   /* perfect soft shadow */
+}
+
+
+/* Remove SAPUI5 internal padding */
+.noPanelPadding .sapMPanelContent {
+    padding: 0 !important;
+}
+
+
+/* Remove outer spacing */
+.noMargin {
+    margin: 0 !important;
+    padding: 0 !important;
+}
+.smallTop {
+    margin-top: 20px !important;
+}
+
+
+
+.customCard {
+    width: 100%;
+    padding: 0.5rem 0.5rem 0.5rem 0.5rem; /* top | right | bottom | left */
+    background: linear-gradient(90deg, #17c087, #0e9f99);
+    color: white;
+    box-sizing: border-box;
+}
+.titleText {
+    font-size: 1.3rem;
+    font-weight: 600;
+    color: white;
+}
+
+.valueText {
+    font-size: 2rem;
+    font-weight: 700;
+    margin-top: 1rem;
+    color: white;
+}
+
+.subtitleText {
+    font-size: 1rem;
+    opacity: 0.95;
+    margin-top: 0.3rem;
+    color: white;
+}
+
+/* .kpiCard {
+    width: 23%;
+    background: #ffffff;
+    padding: 0.5rem;
+    border-radius: 1rem;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+}
+
+.kpiTitle {
+    font-size: 0.95rem;
+    color: #6a6a6a;
+    font-weight: 500;
+}
+
+.kpiValue {
+    font-size: 1.6rem;
+    font-weight: bold;
+    color: #000;
+    margin-top: 0.3rem;
+} */
+
+
+.smallBtn .sapMBtnInner {
+    height: 28px;
+    line-height: 28px;
+    padding: 0 12px;
+}
+
+#UsageDetails #usageTableContainer {
+    overflow-y: auto;
+}
+
+#CostAnalysis #costTableContainer{
+overflow-y: auto;
+} 
+
+
+
+.kpiCard {
+    width: 20%;
+    background: #ffffff;
+    padding: 0.5rem;
+    border-radius: 1rem;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+    cursor: pointer;
+    height: 90px;
+}
+
+
+
+.kpiCard:hover {
+    transform: translateY(-6px) scale(1.03);
+    box-shadow: 0 10px 24px rgba(0,0,0,0.15);
+}
+
+/* Optional: smoother bounce effect */
+.kpiCard:active {
+    transform: translateY(-2px) scale(0.98);
+    transition: transform 0.15s ease;
+}
+
+/* TITLE BOLD & Premium Look */
+.kpiTitle {
+    font-size: 1rem;
+    font-weight: 700;   /*  Bold */
+    color: #333333;     /* Darker for more contrast */
+    margin-bottom: 2px;
+}
+
+/* Value styling */
+.kpiValue {
+    font-size: 1.6rem;
+    font-weight: bold;
+    color: #000;
+    margin-top: 0.3rem;
+}
+
