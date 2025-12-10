@@ -1,3 +1,5 @@
+//import { to } from "@sap/cds/lib/srv/cds-connect";
+
 sap.ui.define([
     "sap/ui/core/mvc/Controller",
     "sap/m/MessageToast",
@@ -10,9 +12,16 @@ sap.ui.define([
 
         onInit() {
 
+            const obj = new JSONModel({ usagedata: [] });
+            this.getView().setModel(obj, "usage");
 
-            this.getView().setModel(new JSONModel(), "usageModel");
-            this.getView().setModel(new JSONModel(), "costModel");
+            //store original data
+            this._originalusagedata = [];
+
+
+            const objcost = new JSONModel({ costdata: [] });
+            this.getView().setModel(objcost, "cost");
+            this._costoriginaldata = [];
 
             var today = new Date();
 
@@ -32,40 +41,40 @@ sap.ui.define([
         },
 
 
-     onAfterRendering: function () {
-    const aIds = [
-        "FromDatepicker",
-        "ToDatepicker",
-        "FromDatepickercost",
-        "ToDatepickercost"
-    ];
+        onAfterRendering: function () {
+            const aIds = [
+                "FromDatepicker",
+                "ToDatepicker",
+                "FromDatepickercost",
+                "ToDatepickercost"
+            ];
 
-    aIds.forEach(id => {
-        const oDP = this.byId(id);
-        if (!oDP) return;
+            aIds.forEach(id => {
+                const oDP = this.byId(id);
+                if (!oDP) return;
 
-        // Try binding now
-        this._blockTyping(oDP);
+                // Try binding now
+                this._blockTyping(oDP);
 
-        // Also bind when DatePicker becomes visible later
-        oDP.addEventDelegate({
-            onAfterRendering: () => this._blockTyping(oDP)
-        });
-    });
-},
+                // Also bind when DatePicker becomes visible later
+                oDP.addEventDelegate({
+                    onAfterRendering: () => this._blockTyping(oDP)
+                });
+            });
+        },
 
-_blockTyping: function (oDP) {
-    const oInner = oDP.getDomRef("inner");
-    if (!oInner) return;
+        _blockTyping: function (oDP) {
+            const oInner = oDP.getDomRef("inner");
+            if (!oInner) return;
 
-    // Block typing
-    oInner.onkeydown = function (evt) {
-        evt.preventDefault();
-    };
-}
+            // Block typing
+            oInner.onkeydown = function (evt) {
+                evt.preventDefault();
+            };
+        }
 
 
-,
+        ,
 
         _formatMonth(dateString) {
             if (!dateString) return "";
@@ -75,54 +84,49 @@ _blockTyping: function (oDP) {
 
         onLoadData: async function () {
 
-
-
-
-
             try {
-                const rawFrom = this.byId("FromDatepicker").getValue();
-                const rawTo = this.byId("ToDatepicker").getValue();
+                const rowfromdate = this.byId("FromDatepicker").getValue();
+                const rowtodate = this.byId("ToDatepicker").getValue();
 
-                if (!rawFrom || !rawTo) {
-                    MessageToast.show("Please select both From and To dates");
+                console.log("fromdate-->", rowfromdate);
+                console.log("todate---->", rowtodate);
+
+                if (!rowfromdate || !rowtodate) {
+                    MessageToast.show("plz selecte both date");
                     return;
                 }
 
-                const fromDate = this._formatMonth(rawFrom);
-                const toDate = this._formatMonth(rawTo);
+                const fromDate = this._formatMonth(rowfromdate);
+                const toDate = this._formatMonth(rowtodate);
 
-                sap.ui.core.BusyIndicator.show(0);
+                console.log("newformadate", fromDate);
+                console.log("newtodate", toDate);
 
+
+
+                sap.ui.core.BusyIndicator.show(3);
                 const url = this.getView().getModel().sServiceUrl;
-                const sUrl = url + "/fetchUsage"
-                console.log("url------------->", sUrl)
-                //  CALL CAP API
+                const surl = url + "/fetchUsage"
+
                 const result = await $.ajax({
-                    url: sUrl,
+                    url: surl,
                     method: "POST",
                     contentType: "application/json",
                     data: JSON.stringify({ fromDate, toDate })
-
-
                 });
 
+                console.log("featchUsage", result);
+                this._originalusagedata = result.usageData;
+
+
+                this.getView().getModel("usage").setProperty("/usagedata", result.usageData);
+                console.log("originaldata--->", this.getView().getModel("usage").getProperty("/usagedata"));
+
+                const data = this._originalusagedata;
 
 
 
 
-                this.byId("filters").setVisible(true);
-                this.byId("statCardsection").setVisible(true);
-
-
-                this.byId("statCardsection").setVisible(true);
-                this.byId("UsageDetails").setVisible(true);
-
-                console.log("API Result --->", result);
-
-                //  FIXED — API returns { content: [...] }
-                const rows = result.usageData || result.content || [];
-
-                console.log("Usage Data  : ", rows);
 
                 const formatReportYearMonth = (yyyymm) => {
                     if (!yyyymm) return "";
@@ -131,125 +135,75 @@ _blockTyping: function (oDP) {
                     const month = str.substring(4, 6);
                     return `${month}-${year}`;
                 };
-                rows.forEach(item => {
+                data.forEach(item => {
                     item.ReportYearMonthFormatted = formatReportYearMonth(item.reportYearMonth);
                 });
 
 
 
+                // globale account LIST
+                let ausageList = [...new Set(data.map(i => i.globalAccountName))];
+                let finalUsage = ausageList.map(code => ({ code: code }));
+                this.getView().getModel("usage").setProperty("/usagedatadropdown", finalUsage);
 
-                // STAT CARD CALCULATIONS
+                console.log("final drop-->", finalUsage);
+                //subaccount List
+                let asubaccountlist = [... new Set(data.map(i => i.subaccountName))];
+                let finalsubaccount = asubaccountlist.map(code => ({ code: code }));
+                this.getView().getModel("usage").setProperty("/subaccount", finalsubaccount);
+                console.log("subaccount drop----->", finalsubaccount);
 
+                //service List
+                let serviceList = [... new Set(data.map(i => i.serviceName))];
+                let finalservice = serviceList.map(code => ({ code: code }));
+                this.getView().getModel("usage").setProperty("/service", finalservice);
+                console.log("service--->", finalservice);
+
+                // //space List
+
+                // let spaceList = [... new Set(data.map(i => i.spaceName))];
+                // let finalSpace = spaceList.map(code => ({ code: code }));
+                // this.getView().getModel("usage").setProperty("/space", finalSpace);
+                // console.log("sapce drop---->", finalSpace);
+
+                let spaceList = [...new Set(data.map(i => i.spaceName)
+                    .filter(v => v !== null && v !== undefined && v !== "")
+                )
+                ];
+
+                let finalSpace = spaceList.map(code => ({ code: code }));
+
+                this.getView().getModel("usage").setProperty("/space", finalSpace);
+                console.log("space drop---->", finalSpace);
+
+
+
+
+                //card updation 
 
                 // 1. TOTAL USAGE
-                const totalUsage = rows.reduce((sum, r) => sum + (r.usage || 0), 0);
+                const totalUsage = data.reduce((sum, r) => sum + (r.usage || 0), 0);
+                this.byId("txtTotalUsage").setText(totalUsage.toFixed(2));
 
-                // 2. UNIQUE SERVICE COUNT
-                const serviceCount = new Set(rows.map(r => r.serviceName)).size;
+                // total service
+                const serviceCount = new Set(data.map(r => r.serviceName)).size;
+                this.byId("txtServices").setText(serviceCount);
 
                 // 3. UNIQUE SUBACCOUNT COUNT
-                const subAccCount = new Set(rows.map(r => r.subaccountName)).size;
-
-                // 4. UNIQUE SPACE COUNT
-                const spaceCount = new Set(rows.map(r => r.spaceName)).size;
-
-                // SET VALUES TO UI
-                this.byId("txtTotalUsage").setText(totalUsage.toFixed(2));
-                this.byId("txtServices").setText(serviceCount);
+                const subAccCount = new Set(data.map(r => r.subaccountName)).size;
                 this.byId("txtSubAccounts").setText(subAccCount);
+                // 4. UNIQUE SPACE COUNT
+                const spaceCount = new Set(data.map(r => r.spaceName)).size;
+
                 this.byId("txtSpaces").setText(spaceCount);
 
-                // SHOW STAT CARDS NOW
-                this.byId("statCardsection").setVisible(true);
+
+
+                // ---- FIX RECORD COUNT ----
+                this.byId("usageRecordCount").setText(`(${data.length} records)`);
 
 
 
-
-                //  Set model
-                this.getView().getModel("usageModel").setData({
-                    content: rows
-                });
-
-                MessageToast.show("Usage Data Loaded Successfully");
-
-                if (rows.length === 0) {
-                    MessageToast.show("No data found");
-                    return;
-                }
-
-
-
-
-                // ------------ FIXED FILTER DROPDOWNS -------------------
-
-                function createFilterModel(values) {
-                    const unique = [...new Set(values)];
-                    // const unique = [...new Set(values.filter(x => x))]; // remove null & duplicate
-
-                    return unique.length
-                        ? new JSONModel(unique.map(v => ({ key: v, text: v })))
-                        : new JSONModel([]);  // empty model if nothing found
-                }
-
-                // Global Account
-                this.getView().setModel(
-                    createFilterModel(rows.map(r => r.globalAccountName)),
-                    "gaModel"
-                );
-
-                // Subaccount
-                this.getView().setModel(
-                    createFilterModel(rows.map(r => r.subaccountName)),
-                    "saModel"
-                );
-
-                // Service
-                this.getView().setModel(
-                    createFilterModel(rows.map(r => r.serviceName)),
-                    "srvModel"
-                );
-
-                // Space
-                this.getView().setModel(
-                    createFilterModel(rows.map(r => r.spaceName)),
-                    "spcModel"
-                );
-
-                // ------------ FILTER DROPDOWNS (replace previous filter code) -------------------
-
-                // Use the helper to apply model + visibility for each filter
-                this._applyFilterControl(this.getView(), rows.map(r => r.globalAccountName), "gaModel", "cbGA", "txtGA");
-                this._applyFilterControl(this.getView(), rows.map(r => r.subaccountName), "saModel", "cbSA", "txtSA");
-                this._applyFilterControl(this.getView(), rows.map(r => r.serviceName), "srvModel", "cbSrv", "txtSrv");
-                this._applyFilterControl(this.getView(), rows.map(r => r.spaceName), "spcModel", "cbSpc", "txtSpc");
-
-
-                // Ensure the filtersection shows only when at least one filter has data
-                const anyFilterVisible =
-                    this.byId("cbGA").getVisible() || this.byId("txtGA").getVisible() ||
-                    this.byId("cbSA").getVisible() || this.byId("txtSA").getVisible() ||
-                    this.byId("cbSrv").getVisible() || this.byId("txtSrv").getVisible() ||
-                    this.byId("cbSpc").getVisible() || this.byId("txtSpc").getVisible();
-
-                this.byId("filtersection").setVisible(anyFilterVisible);
-
-                // Always reset combobox selections if they are visible
-                if (this.byId("cbGA").getVisible()) this.byId("cbGA").removeAllSelectedItems();
-                if (this.byId("cbSA").getVisible()) this.byId("cbSA").removeAllSelectedItems();
-                if (this.byId("cbSrv").getVisible()) this.byId("cbSrv").removeAllSelectedItems();
-                if (this.byId("cbSpc").getVisible()) this.byId("cbSpc").removeAllSelectedItems();
-
-
-
-
-
-
-
-
-                // ------------------------------
-                //  DYNAMIC TABLE CREATION FIXED
-                // ------------------------------
-                // ------------------------------
                 // GRID TABLE CREATION (sap.ui.table.Table)
                 // ------------------------------
 
@@ -263,8 +217,7 @@ _blockTyping: function (oDP) {
                     alternateRowColors: true
                 });
 
-                // Set model
-                oTable.setModel(this.getView().getModel("usageModel"), "usageModel");
+
 
                 // Column definitions
                 const fields = [
@@ -316,10 +269,10 @@ _blockTyping: function (oDP) {
                         }),
                         template: f.key === "reportYearMonth"
                             ? new sap.m.Text({
-                                text: "{usageModel>ReportYearMonthFormatted}"
+                                text: "{usage>ReportYearMonthFormatted}"
                             })
                             : new sap.m.Text({
-                                text: "{usageModel>" + f.key + "}"
+                                text: "{usage>" + f.key + "}"
                             }),
                         sortProperty: f.key,
 
@@ -330,166 +283,212 @@ _blockTyping: function (oDP) {
                 });
 
                 // Bind rows instead of items
-                oTable.bindRows("usageModel>/content");
+                oTable.bindRows("usage>/usagedata");
 
                 // Add to container
                 this.byId("usageTableContainer").removeAllItems();
                 this.byId("usageTableContainer").addItem(oTable);
 
-                // Show table
-                this.byId("UsageDetails").setVisible(true);
 
-                // Update count
-                this.byId("usageRecordCount").setText(`(${rows.length} records)`);
 
-                this._loadReportingUsageChart();
 
-                this.loadSubaccountUsagePieChart();
 
-                this.loadMonthlyUsageTrendChart();
-                this.loadSpaceDistributionChart();
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
             } catch (err) {
                 MessageBox.error("Failed to load usage data:\n" + err.responseText);
             } finally {
                 sap.ui.core.BusyIndicator.hide();
             }
+
+
+
+
+
         },
         onFilterChange: function () {
 
-            const getKeys = (cbId, txtId) => {
-                const cb = this.byId(cbId);
-                const txt = this.byId(txtId);
+            const globalAccount = this.byId("cbGA").getSelectedKeys();
+            const service = this.byId("cbSrv").getSelectedKeys();
+            const subAcc = this.byId("cbSA").getSelectedKeys();
+            const space = this.byId("cbSpc").getSelectedKeys();
 
-                if (cb && cb.getVisible()) {
-                    return cb.getSelectedKeys() || [];
-                } else if (txt && txt.getVisible()) {
-                    const v = txt.getText();
-                    return v ? [v] : [];
-                }
-                return [];
-            };
+            const asource = this._originalusagedata;
 
-            const gaKeys = getKeys("cbGA", "txtGA");
-            const saKeys = getKeys("cbSA", "txtSA");
-            const srvKeys = getKeys("cbSrv", "txtSrv");
-            const spcKeys = getKeys("cbSpc", "txtSpc");
+            // ---- RESET LOGIC ----
+            const noFilters =
+                globalAccount.length === 0 &&
+                service.length === 0 &&
+                subAcc.length === 0 &&
+                space.length === 0;
 
-            const filters = [];
+            // When nothing selected → restore full data
+            if (noFilters) {
 
-            if (gaKeys.length)
-                filters.push(new sap.ui.model.Filter(
-                    gaKeys.map(k => new sap.ui.model.Filter("globalAccountName", "EQ", k)),
-                    false
-                ));
+                this.getView().getModel("usage").setProperty("/usagedata", asource);
 
-            if (saKeys.length)
-                filters.push(new sap.ui.model.Filter(
-                    saKeys.map(k => new sap.ui.model.Filter("subaccountName", "EQ", k)),
-                    false
-                ));
+                // Update counters
+                const totalUsage = asource.reduce((sum, r) => sum + (r.usage || 0), 0);
+                this.byId("txtTotalUsage").setText(totalUsage.toFixed(2));
 
-            if (srvKeys.length)
-                filters.push(new sap.ui.model.Filter(
-                    srvKeys.map(k => new sap.ui.model.Filter("serviceName", "EQ", k)),
-                    false
-                ));
+                this.byId("txtServices").setText(new Set(asource.map(r => r.serviceName)).size);
+                this.byId("txtSubAccounts").setText(new Set(asource.map(r => r.subaccountName)).size);
+                this.byId("txtSpaces").setText(new Set(asource.map(r => r.spaceName)).size);
+                this.byId("usageRecordCount").setText(`(${asource.length} records)`);
 
-            if (spcKeys.length)
-                filters.push(new sap.ui.model.Filter(
-                    spcKeys.map(k => new sap.ui.model.Filter("spaceName", "EQ", k)),
-                    false
-                ));
+                // RESET dropdown values to original list
+                this._updateDropdownOptions(asource);
 
-            // GET TABLE BINDING
-            const table = this.byId("usageTableContainer").getItems()[0];
-            if (!table) return;
-            const binding = table.getBinding("rows");
-
-            // APPLY FILTER OR CLEAR FILTER
-            if (filters.length) {
-                binding.filter(new sap.ui.model.Filter(filters, true));   // AND between fields
-            } else {
-                binding.filter([]);   // CLEAR FILTERS
+                this._updateActiveFilterCount();
+                return;
             }
 
-            // ----- FIX: GET FILTERED DATA (OR FULL DATA WHEN FILTER CLEARED)
-            let filteredData = [];
+            // ---- FILTER LOGIC ----
+            const aFiltered = asource.filter(item =>
+                (globalAccount.length === 0 || globalAccount.includes(item.globalAccountName)) &&
+                (service.length === 0 || service.includes(item.serviceName)) &&
+                (subAcc.length === 0 || subAcc.includes(item.subaccountName)) &&
+                (space.length === 0 || space.includes(item.spaceName))
+            );
 
-            // WHEN FILTERS APPLIED
-            if (filters.length) {
+            // Update table
+            this.getView().getModel("usage").setProperty("/usagedata", aFiltered);
 
-                const fullData = this.getView().getModel("usageModel").getProperty("/content");
-
-                filteredData = fullData.filter(row => {
-
-                    return filters.every(f => {
-                        const orFilters = f.aFilters || [];
-
-                        return orFilters.some(of => {
-                            const field = of.sPath;
-                            const value = of.oValue1;
-                            return row[field] === value;
-                        });
-
-                    });
-
-                });
-
-            }
-
-            // WHEN NO FILTER → ALWAYS RETURN FULL DATA
-            else {
-                filteredData = this.getView().getModel("usageModel").getProperty("/content") || [];
-            }
-
-            // this.getView().getModel("usageModel").setProperty("/filteredContent", filtere dData);
-
-
-            // --- UPDATE DROPDOWNS AFTER FILTER ---
-            // const updateFilterDropdown = (modelName, fieldName) => {
-            //     const data = filteredData.length ? filteredData : rows;
-            //     const uniqueValues = [...new Set(data.map(r => r[fieldName]))];
-            //     this.getView().setModel(new JSONModel(uniqueValues.map(x => ({ key: x, text: x }))), modelName);
-            // };
-
-
-
-
-
-
-            this.getView().getModel("usageModel").setProperty("/filteredContent", filteredData);
-
-            const updateFilterDropdown = (modelName, fieldName) => {
-                const data = filteredData.length ? filteredData : rows;
-                const uniqueValues = [...new Set(data.map(r => r[fieldName]))];
-                this.getView().setModel(new JSONModel(uniqueValues.map(x => ({ key: x, text: x }))), modelName);
-            };
-
-
-
-            // Update only those dropdowns visible
-            updateFilterDropdown("srvModel", "serviceName");
-            updateFilterDropdown("saModel", "subaccountName");
-            updateFilterDropdown("spcModel", "spaceName");
-
-
-
-            // ---- RECALCULATE KPI CARDS ----
-            const totalUsage = filteredData.reduce((s, r) => s + (r.usage || 0), 0);
-            const serviceCount = new Set(filteredData.map(r => r.serviceName)).size;
-            const subAccCount = new Set(filteredData.map(r => r.subaccountName)).size;
-            const spaceCount = new Set(filteredData.map(r => r.spaceName)).size;
-
+            // ---- UPDATE COUNTERS ----
+            const totalUsage = aFiltered.reduce((sum, r) => sum + (r.usage || 0), 0);
             this.byId("txtTotalUsage").setText(totalUsage.toFixed(2));
-            this.byId("txtServices").setText(serviceCount);
-            this.byId("txtSubAccounts").setText(subAccCount);
-            this.byId("txtSpaces").setText(spaceCount);
 
-            // ---- FIX RECORD COUNT ----
-            this.byId("usageRecordCount").setText(`(${filteredData.length} records)`);
-        }
-        ,
+            this.byId("txtServices").setText(new Set(aFiltered.map(r => r.serviceName)).size);
+            this.byId("txtSubAccounts").setText(new Set(aFiltered.map(r => r.subaccountName)).size);
+            this.byId("txtSpaces").setText(new Set(aFiltered.map(r => r.spaceName)).size);
+
+            this.byId("usageRecordCount").setText(`(${aFiltered.length} records)`);
+
+            // ---- UPDATE DROPDOWN OPTIONS based on filtered data ----
+            this._updateDropdownOptions(aFiltered);
+
+            // ---- UPDATE active filter count ----
+            this._updateActiveFilterCount();
+        },
+
+        _updateActiveFilterCount: function () {
+            var count = 0;
+
+            var from = this.byId("FromDatepicker").getValue();
+            var to = this.byId("ToDatepicker").getValue();
+
+
+
+            if (this.byId("cbGA").getSelectedKeys().length) count++;
+            if (this.byId("cbSA").getSelectedKeys().length) count++;
+            if (this.byId("cbSrv").getSelectedKeys().length) count++;
+            if (this.byId("cbSpc").getSelectedKeys().length) count++;
+
+            this.byId("txtActiveFilters").setText("Active Filters: " + count);
+        },
+
+
+        onResetFiltersSku: function () {
+
+            // 1. Clear MultiComboBox selections
+            this.byId("cbGA").removeAllSelectedItems();
+            this.byId("cbSA").removeAllSelectedItems();
+            this.byId("cbSrv").removeAllSelectedItems();
+            this.byId("cbSpc").removeAllSelectedItems();
+
+
+
+
+
+            this.getView()
+                .getModel("usage")
+                .setProperty("/usagedata", this._originalusagedata);
+
+            const asource = this._originalusagedata;
+
+
+
+
+
+            // update counts for full data
+            const totalUsage = asource.reduce((sum, r) => sum + (r.usage || 0), 0);
+            this.byId("txtTotalUsage").setText(totalUsage.toFixed(2));
+
+            this.byId("txtServices").setText(new Set(asource.map(r => r.serviceName)).size);
+            this.byId("txtSubAccounts").setText(new Set(asource.map(r => r.subaccountName)).size);
+            this.byId("txtSpaces").setText(new Set(asource.map(r => r.spaceName)).size);
+            this.byId("usageRecordCount").setText(`(${asource.length} records)`);
+
+            // 4. Reset active filter count
+
+            this.byId("usageRecordCount").setText(`(${asource.length} records)`);
+            this._updateActiveFilterCount();
+
+
+
+        },
+
+        _updateDropdownOptions: function (data) {
+
+            // GLOBAL ACCOUNT
+            const ga = [...new Set(data.map(i => i.globalAccountName))]
+                .map(code => ({ code }));
+            this.getView().getModel("usage").setProperty("/usagedatadropdown", ga);
+
+            // SUBACCOUNT
+            const sa = [...new Set(data.map(i => i.subaccountName))]
+                .map(code => ({ code }));
+            this.getView().getModel("usage").setProperty("/subaccount", sa);
+
+            // SERVICE
+            const srv = [...new Set(data.map(i => i.serviceName))]
+                .map(code => ({ code }));
+            this.getView().getModel("usage").setProperty("/service", srv);
+
+            // // SPACE
+            // const spc = [...new Set(data.map(i => i.spaceName))]
+            //     .map(code => ({ code }));
+            // this.getView().getModel("usage").setProperty("/space", spc);
+
+
+            const spc = [
+                ...new Set(
+                    data
+                        .map(i => i.spaceName)
+                        .filter(v => v && v.trim() !== "")
+                )
+            ].map(code => ({ code }));
+
+            this.getView().getModel("usage").setProperty("/space", spc);
+
+            this.byId("cbGA").getBinding("items").refresh(true);
+            this.byId("cbSA").getBinding("items").refresh(true);
+            this.byId("cbSrv").getBinding("items").refresh(true);
+            this.byId("cbSpc").getBinding("items").refresh(true);
+
+
+        },
+
+
+
+
 
 
         // --- PRIVATE helper: set model + visibility for one filter control
@@ -527,131 +526,97 @@ _blockTyping: function (oDP) {
 
 
 
-        /////////second tab///
-        // onIconTabSelect: function (oEvent) {
-        //     const key = oEvent.getParameter("key");
-
-        //     if (key === "cost") {
-        //         console.log("Cost Analysis tab clicked");
-        //        // this.costAnalysis();  // 'this' already points to controller
-        //     }
-        // },
-
-
-
 
 
 
         costAnalysis: async function () {
 
+            sap.ui.core.BusyIndicator.show(0);
 
-            sap.ui.core.BusyIndicator.show();
             try {
+                const rowdate = this.byId("FromDatepickercost").getValue();
+                const rowtodate = this.byId("ToDatepickercost").getValue();
 
-                const rawFrom = this.byId("FromDatepickercost").getValue();
-                const rawTo = this.byId("ToDatepickercost").getValue();
-
-                if (!rawFrom || !rawTo) {
-                    MessageToast.show("Please select both From and To dates");
+                if (!rowdate || !rowtodate) {
+                    MessageBox.warning("Please select both From and To dates.");
                     return;
                 }
 
-                const fromDate = this._formatMonth(rawFrom);
-                const toDate = this._formatMonth(rawTo);
+                const fromDate = this._formatMonth(rowdate);
+                const toDate = this._formatMonth(rowtodate);
 
+                const surl = this.getView().getModel().sServiceUrl + "/fetchCost";
 
-                console.log("--->", fromDate);
-                console.log("--->", toDate);
-
-
-                sap.ui.core.BusyIndicator.show(0);
-
-                const url = this.getView().getModel().sServiceUrl;
-                const sUrl = url + "/fetchCost"
-
-
-                // Fetch cost data
                 const result = await $.ajax({
-                    url: sUrl,
+                    url: surl,
                     method: "POST",
                     contentType: "application/json",
                     data: JSON.stringify({ fromDate, toDate })
                 });
 
-                const rows = result.usageData || [];
-
-                this.byId("costtab").setVisible(true);
+                console.log("result------------->", result);
 
 
+                this._costoriginaldata = result.usageData;
 
+                this.getView().getModel("cost").setProperty("/costdata", result.usageData)
+                console.log("updatedmodel---cost-------->", this.getView().getModel("cost").getProperty("/costdata", result.usageData))
 
+                const data = this._costoriginaldata;
 
-                console.log("result--->", rows);
-
-                // Bind cost data to model
-                const costDataModel = new sap.ui.model.json.JSONModel({ content: rows });
-                this.getView().setModel(costDataModel, "costData");
-
-
-
-                this.getView().getModel("costData").setData({
-                    original: rows,   // full data never touched
-                    content: rows     // visible data (filtered)
-                });
-
-
-
-                const formatReportYearMonthcost = (yyyymm) => {
+                const formatReportYearMonth = (yyyymm) => {
                     if (!yyyymm) return "";
                     const str = yyyymm.toString();
                     const year = str.substring(0, 4);
                     const month = str.substring(4, 6);
-                    return `${month}-${year}`; // Format as MM-YYYY
+                    return `${month}-${year}`;
                 };
+                data.forEach(item => {
+                    item.ReportYearMonthFormatted = formatReportYearMonth(item.reportYearMonth);
+                });
+
+
+
+                // globale account LIST
+                let aglobaleCostdata = [...new Set(data.map(i => i.globalAccountName))];
+                let finalgobaleCost = aglobaleCostdata.map(code => ({ code: code }));
+                this.getView().getModel("cost").setProperty("/globalcostdatadropdown", finalgobaleCost);
+
+                console.log("globalAccountName---->", finalgobaleCost);
+
+                let asubaccount = [... new Set(data.map(i => i.subaccountName))];
+                let finalsubcost = asubaccount.map(code => ({ code: code }));
+                this.getView().getModel("cost").setProperty("/subcostdropdown", finalsubcost);
+
+
+                let aservice = [... new Set(data.map(i => i.serviceName))];
+                let finalservicecost = aservice.map(code => ({ code: code }));
+                this.getView().getModel("cost").setProperty("/servicedropdown", finalservicecost);
+
+
+                let reportyear = [... new Set(data.map(i => i.reportYearMonth))];
+                let Finalreport = reportyear.map(code => ({ code: code, text: formatReportYearMonth(code) }));
+                this.getView().getModel("cost").setProperty("/reportyeardropdown", Finalreport);
+
+
+                this._updateTotalCost(data);
 
 
 
 
 
-                const globalAccounts = [...new Set(rows.map(r => r.globalAccountName))]
-                    .map(v => ({ key: v, text: v }));
+                // Create table
+                const table = new sap.ui.table.Table({
+                    visibleRowCount: 15,
+                    selectionMode: "None",
+                    width: "100%",
+                    columnHeaderVisible: true,
+                    enableColumnReordering: true,
+                    alternateRowColors: true
+                });
 
-                const subaccounts = [...new Set(rows.map(r => r.subaccountName))]
-                    .map(v => ({ key: v, text: v }));
-
-                const services = [...new Set(rows.map(r => r.serviceName))]
-                    .map(v => ({ key: v, text: v }));
-
-                const reportMonths = [...new Set(rows.map(r => r.reportYearMonth))]
-                    .map(v => ({
-                        key: v,
-                        text: formatReportYearMonthcost(v)
-                    }));
-
-
-                // Bind models first
-                this.getView().setModel(new JSONModel({ items: globalAccounts }), "globalAccountsModel");
-                this.getView().setModel(new JSONModel({ items: subaccounts }), "subaccountsModel");
-                this.getView().setModel(new JSONModel({ items: services }), "servicesModel");
-                this.getView().setModel(new JSONModel({ items: reportMonths }), "reportMonthsModel");
-
-                // Then show HBox
-                this.byId("costtab").setVisible(true);
-                this.byId("CostAnalysis").setVisible(true);
-
-
-
-
-
-
-                //  NEW LINE — SET FILTER VISIBILITY
-                this._updateFilterVisibility();
-
-                // ----------------------------
-                // Create dynamic table
-                // ----------------------------
-                // Controller-level object to track sort state for cost table
-                this._costColumnSortStates = {}; // key: columnKey, value: true=asc, false=desc
+                // Sort state store
+                this._columnSortStates = {};
 
                 // Define fields
                 const fields = [
@@ -670,62 +635,39 @@ _blockTyping: function (oDP) {
                     { key: "chargedBlocks", label: "Charged Blocks" }
                 ];
 
-
-                const table = new sap.ui.table.Table({
-                    visibleRowCount: 15,
-                    selectionMode: "None",
-                    width: "100%",
-                    columnHeaderVisible: true,
-                    enableColumnReordering: true,
-
-                    alternateRowColors: true
-                });
-
                 // Create columns
-                // Sort state store
-                this._columnSortStates = {};
-
                 fields.forEach(f => {
-
                     const col = new sap.ui.table.Column({
                         width: "200px",
-
-                        // CLICKABLE LABEL FOR SORTING
                         label: new sap.m.HBox({
                             items: [
-                                new sap.m.Label({
+                                new sap.m.Text({
                                     text: f.label,
-                                    // Make label clickable
                                     press: () => {
                                         const binding = table.getBinding("rows");
                                         if (!binding) return;
 
-                                        // Toggle sort state
                                         const currentState = this._columnSortStates[f.key] || false;
                                         this._columnSortStates[f.key] = !currentState;
 
-                                        // Apply sorter
                                         binding.sort(new sap.ui.model.Sorter(f.key, this._columnSortStates[f.key]));
                                     }
-                                }).addStyleClass("sapMLnk"), // make it look clickable
-                            ],
-                            justifyContent: "SpaceBetween"
+                                })
+                            ]
                         }),
-
                         template:
                             f.key === "reportYearMonth"
                                 ? new sap.m.Text({
                                     text: {
-                                        path: "costData>" + f.key,
+                                        path: "cost>" + f.key,
                                         formatter: (v) => {
                                             if (!v) return "";
-                                            const str = v.toString();
-                                            return `${str.substring(4, 6)}-${str.substring(0, 4)}`;
+                                            const s = v.toString();
+                                            return `${s.substring(4, 6)}-${s.substring(0, 4)}`;
                                         }
                                     }
                                 })
-                                : new sap.m.Text({ text: "{costData>" + f.key + "}" }),
-
+                                : new sap.m.Text({ text: "{cost>" + f.key + "}" }),
                         sortProperty: f.key,
                         autoResizable: true
                     });
@@ -735,135 +677,106 @@ _blockTyping: function (oDP) {
 
                 // Bind rows
                 table.bindRows({
-                    path: "costData>/content"
+                    path: "cost>/costdata"
                 });
 
-
-
-                this.loadTopServicesByCostChart();
-                this.loadCostBySubaccountChart();
-                this.loadMonthlyCostTrendChart();
-                this.loadCostByPlanChart();
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-                // Add table to VBox
+                // Add table to container
                 const container = this.byId("costTableContainer");
                 container.removeAllItems();
                 container.addItem(table);
-                // After table is added to VBox call _updateTotalCostCard
-                this._updateTotalCostCard("costData");
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
             } catch (err) {
-                MessageBox.error("Failed to load cost data:\n" + (err.responseText || err.message));
+                MessageBox.error("Failed to load cost data:\n" + err.responseText);
             } finally {
                 sap.ui.core.BusyIndicator.hide();
             }
+        },
 
-
-
-        }
-        ,
         onFilterChangeCOST: function () {
-            const oView = this.getView();
-            const costDataModel = oView.getModel("costData");
-            const allData = costDataModel.getProperty("/original") || [];
+            const globaleaccount = this.byId("globalAccountFilter").getSelectedKeys();
+            const subaccount = this.byId("subaccountFilter").getSelectedKeys();
+            const service = this.byId("serviceFilter").getSelectedKeys();
+            const reportyear = this.byId("reportMonthFilter").getSelectedKeys().map(Number);
 
-            function getFilterValue(mcbId, txtId) {
-                const mcb = oView.byId(mcbId);
-                const txt = oView.byId(txtId);
+            const asource = this._costoriginaldata;
 
-                if (mcb?.getVisible()) {
-                    return mcb.getSelectedKeys();
-                } else if (txt?.getVisible()) {
-                    const text = txt.getText();
-                    return text ? [text] : [];
-                }
-                return [];
-            }
+            // If no filter is applied → reset full data
+            if (
+                globaleaccount.length === 0 &&
+                service.length === 0 &&
+                subaccount.length === 0 &&
+                reportyear.length === 0
+            ) {
+                this.getView().getModel("cost").setProperty("/costdata", asource);
 
-            const globalAccounts = getFilterValue("globalAccountFilter", "globalAccountText");
-            const subaccounts = getFilterValue("subaccountFilter", "subaccountText");
-            const services = getFilterValue("serviceFilter", "serviceText");
-            const reportMonths = getFilterValue("reportMonthFilter", "reportMonthText");
-
-            const filteredData = allData.filter(item => {
-                return (!globalAccounts.length || globalAccounts.includes(item.globalAccountName)) &&
-                    (!subaccounts.length || subaccounts.includes(item.subaccountName)) &&
-                    (!services.length || services.includes(item.serviceName)) &&
-                    (!reportMonths.length || reportMonths.includes(String(item.reportYearMonth)));
-            });
-
-            // -------------------------------------------------
-            // UPDATE TABLE CONTENT
-            // -------------------------------------------------
-            costDataModel.setProperty("/content", filteredData);
-
-            // -------------------------------------------------
-            // ⭐⭐ IMPORTANT: UPDATE FILTERED CONTENT FOR DOWNLOAD ⭐⭐
-            // -------------------------------------------------
-            costDataModel.setProperty("/filteredContent", filteredData);
-
-            // -------------------------------------------------
-            // UPDATE KPI CARD
-            // -------------------------------------------------
-            this._updateTotalCostCard("costData");
-        }
-
-
-
-        ,
-
-
-
-        _updateTotalCostCard: function (modelName = "costData") {
-            const oView = this.getView();
-            const model = oView.getModel(modelName);
-
-            if (!model) {
-                console.error(`❌ Model '${modelName}' not found`);
+                // Also update totals on FULL data
+                this._updateTotalCost(asource);
                 return;
             }
 
-            const data = model.getProperty("/content") || [];
+            // Apply filters
+            const aFiltered = asource.filter(item =>
+                (globaleaccount.length === 0 || globaleaccount.includes(item.globalAccountName)) &&
+                (service.length === 0 || service.includes(item.serviceName)) &&
+                (subaccount.length === 0 || subaccount.includes(item.subaccountName)) &&
+                (reportyear.length === 0 || reportyear.includes(item.reportYearMonth))
+            );
 
-            // 🔥 FIXED: use lowercase 'cost' field
-            const totalCost = data.reduce((sum, item) => {
-                const value = Number(item.cost);  // <-- FIXED
+            // Update table
+            this.getView().getModel("cost").setProperty("/costdata", aFiltered);
+
+            // Update totals AFTER filtering
+            this._updateTotalCost(aFiltered);
+        },
+
+
+        // --------------------------------------------------
+        // REUSABLE FUNCTION TO UPDATE TOTAL COST + COUNT
+        // --------------------------------------------------
+        _updateTotalCost: function (dataArray) {
+
+            const totalCost = dataArray.reduce((sum, item) => {
+                const value = Number(item.cost);
                 return sum + (isNaN(value) ? 0 : value);
             }, 0);
 
-            const recordCount = data.length;
+            const recordCount = dataArray.length;
 
             const formattedCost = totalCost.toLocaleString("en-US", {
                 style: "currency",
                 currency: "EUR"
             });
 
-            const title = oView.byId("totalCostTitle");
-            const subtitle = oView.byId("totalCostSubtitle");
+            const title = this.byId("totalCostTitle");
+            const subtitle = this.byId("totalCostSubtitle");
 
             if (title) title.setText(formattedCost);
             if (subtitle) subtitle.setText(`Based on ${recordCount} records`);
         }
 
+
+
+
+
         ,
+
+
+
 
 
 
@@ -880,19 +793,19 @@ _blockTyping: function (oDP) {
         _loadReportingUsageChart: function () {
             const oView = this.getView();
             const oVizFrame = oView.byId("serviceUsageChart");
-            const usageModel = oView.getModel("usageModel");
+            const usageModel = oView.getModel("usage");
 
             if (!usageModel || !usageModel.getData().content) return;
 
             // Dataset
             const oDataset = new sap.viz.ui5.data.FlattenedDataset({
                 dimensions: [
-                    { name: "Service", value: "{usageModel>serviceName}" }
+                    { name: "Service", value: "{usage>serviceName}" }
                 ],
                 measures: [
-                    { name: "Usage", value: "{usageModel>usage}" }
+                    { name: "Usage", value: "{usage>usage}" }
                 ],
-                data: { path: "usageModel>/content" }
+                data: { path: "usage>/content" }
             });
 
             oVizFrame.setDataset(oDataset);
@@ -951,7 +864,7 @@ _blockTyping: function (oDP) {
         loadSubaccountUsagePieChart: function () {
             const oView = this.getView();
             const oVizFrame = oView.byId("subAccountUsageChart");
-            const usageModel = oView.getModel("usageModel");
+            const usageModel = oView.getModel("usage");
 
             if (!usageModel || !usageModel.getData().content) return;
 
@@ -971,12 +884,12 @@ _blockTyping: function (oDP) {
             // ⭐ FIX 2: Dataset
             const oDataset = new sap.viz.ui5.data.FlattenedDataset({
                 dimensions: [
-                    { name: "Subaccount", value: "{usageModel>subaccountName}" }
+                    { name: "Subaccount", value: "{usage>subaccountName}" }
                 ],
                 measures: [
-                    { name: "Usage", value: "{usageModel>usage}" }
+                    { name: "Usage", value: "{usage>usage}" }
                 ],
-                data: { path: "usageModel>/content" }
+                data: { path: "usage>/content" }
             });
 
             oVizFrame.setDataset(oDataset);
@@ -995,7 +908,7 @@ _blockTyping: function (oDP) {
                 values: ["Subaccount"]
             }));
 
-            // ⭐ FIX 3: Correct Color Palette Mapping
+            //  FIX 3: Correct Color Palette Mapping
             oVizFrame.setVizProperties({
                 title: { text: "Usage by Subaccount" },
                 tooltip: { visible: true },
@@ -1013,7 +926,7 @@ _blockTyping: function (oDP) {
         loadMonthlyUsageTrendChart: function () {
             const oView = this.getView();
             const oVizFrame = oView.byId("monthlyUsageTrendChart");
-            const usageModel = oView.getModel("usageModel");
+            const usageModel = oView.getModel("usage");
 
             if (!usageModel || !usageModel.getData().content) {
                 console.warn("Monthly Trend: No usageModel data found");
@@ -1108,7 +1021,7 @@ _blockTyping: function (oDP) {
         loadSpaceDistributionChart: function () {
             const oView = this.getView();
             const oVizFrame = oView.byId("spaceDistributionChart");
-            const usageModel = oView.getModel("usageModel");
+            const usageModel = oView.getModel("usage");
 
             if (!usageModel || !usageModel.getData().content) {
                 console.warn("Space Distribution: usageModel content missing");
@@ -1384,76 +1297,8 @@ _blockTyping: function (oDP) {
                 legend: { visible: true }
             });
         },
-        _updateFilterVisibility: function () {
-            const oView = this.getView();
 
-            const filterDefs = [
-                { model: "globalAccountsModel", mcb: "globalAccountFilter", txt: "globalAccountText" },
-                { model: "subaccountsModel", mcb: "subaccountFilter", txt: "subaccountText" },
-                { model: "servicesModel", mcb: "serviceFilter", txt: "serviceText" },
-                { model: "reportMonthsModel", mcb: "reportMonthFilter", txt: "reportMonthText" }
-            ];
-
-            let visibleFilterCount = 0;
-
-            filterDefs.forEach(f => {
-                const list = oView.getModel(f.model)?.getProperty("/items") || [];
-
-                const mcb = oView.byId(f.mcb);
-                const txt = oView.byId(f.txt);
-
-                if (list.length === 0) {
-                    mcb.setVisible(false);
-                    txt.setVisible(false);
-                }
-                else if (list.length === 1) {
-                    mcb.setVisible(false);
-                    txt.setText(list[0].text);
-                    txt.setVisible(true);
-                    visibleFilterCount++;
-                }
-                else {
-                    mcb.setVisible(true);
-                    txt.setVisible(false);
-                    visibleFilterCount++;
-                }
-            });
-
-            oView.byId("costFilterPanel").setVisible(visibleFilterCount > 0);
-        }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-        , _formatReportYearMonthForDownload: function (val) {
+        _formatReportYearMonthForDownload: function (val) {
             if (!val) return "";
             val = val.toString();
             const year = val.substring(0, 4);
@@ -1464,9 +1309,7 @@ _blockTyping: function (oDP) {
 
 
 
-        // **************************************
-        // UNIVERSAL DOWNLOAD HANDLER FOR ALL TABLES
-        // **************************************
+
         onDownloadData: function (oEvent) {
 
             //  Store which button was clicked
@@ -1506,9 +1349,7 @@ _blockTyping: function (oDP) {
             this._downloadMenu.openBy(oEvent.getSource());
         },
 
-        // -----------------------------------------------
-        // FIXED COLUMN SETS BASED ON DOWNLOAD BUTTON ID
-        // -----------------------------------------------
+
         _columnSets: {
             downloadCostBtn: [
                 { key: "globalAccountName", label: "Global Account Name" },
@@ -1556,45 +1397,6 @@ _blockTyping: function (oDP) {
             return Array.isArray(data) ? data : [];
         },
 
-        // _downloadFile: function (sType) {
-
-        //     // get column set based on button id
-        //     const fields = this._columnSets[this._currentDownloadBtn];
-
-        //     if (!fields) {
-        //         sap.m.MessageToast.show("No column mapping for this button");
-        //         return;
-        //     }
-
-        //     // build mapping for CSV / Excel / PDF
-        //     this._columnMapping = {};
-        //     this._ignoredColumns = [];
-
-        //     fields.forEach(f => {
-        //         this._columnMapping[f.key] = f.label;
-        //     });
-
-        //     //  FIX: ALWAYS USE FILTERED DATA IF EXISTS
-        //     const aData = (this._currentFilteredRows && this._currentFilteredRows.length)
-        //         ? this._currentFilteredRows
-        //         : this._getCurrentTableData();
-
-        //     if (!aData || aData.length === 0) {
-        //         sap.m.MessageToast.show("No data to download");
-        //         return;
-        //     }
-
-        //     const sTitle = this._currentDownloadBtn === "downloadCostBtn"
-        //         ? "Cost Report"
-        //         : "Usage Report";
-
-        //     switch (sType) {
-        //         case "csv": this._exportCSV(aData, sTitle); break;
-        //         case "excel": this._exportExcel(aData, sTitle); break;
-        //         case "pdf": this._exportPDF(aData, sTitle); break;
-        //     }
-        // }
-        // ,
 
 
         _downloadFile: function (sType) {

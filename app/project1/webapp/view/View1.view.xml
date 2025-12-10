@@ -83,7 +83,7 @@
                             justifyContent="SpaceBetween"
                             width="100%"
                             id="filters"
-                            visible="false"
+                            visible="true"
                         >
                             <!-- GLOBAL ACCOUNT -->
                             <VBox>
@@ -95,22 +95,15 @@
                                     id="cbGA"
                                     placeholder="All Global Account"
                                     selectionFinish=".onFilterChange"
-                                    items="{gaModel>/}"
+                                    items="{usage>/usagedatadropdown}"
                                     width="250px"
                                     visible="true"
                                 >
                                     <core:Item
-                                        key="{gaModel>key}"
-                                        text="{gaModel>text}"
+                                        key="{usage>code}"
+                                        text="{usage>code}"
                                     />
                                 </MultiComboBox>
-
-                                <!-- shown when exactly one value exists -->
-                                <Text
-                                    id="txtGA"
-                                    visible="false"
-                                    class="sapUiSmallMarginTop"
-                                />
                             </VBox>
 
                             <!-- SUBACCOUNT -->
@@ -123,21 +116,15 @@
                                     id="cbSA"
                                     placeholder="All Subaccount"
                                     selectionFinish=".onFilterChange"
-                                    items="{saModel>/}"
+                                    items="{usage>/subaccount}"
                                     width="250px"
                                     visible="true"
                                 >
                                     <core:Item
-                                        key="{saModel>key}"
-                                        text="{saModel>text}"
+                                        key="{usage>code}"
+                                        text="{usage>code}"
                                     />
                                 </MultiComboBox>
-
-                                <Text
-                                    id="txtSA"
-                                    visible="false"
-                                    class="sapUiSmallMarginTop"
-                                />
                             </VBox>
 
                             <!-- SERVICE -->
@@ -150,21 +137,15 @@
                                     id="cbSrv"
                                     placeholder="All Service"
                                     selectionFinish=".onFilterChange"
-                                    items="{srvModel>/}"
+                                    items="{usage>/service}"
                                     width="250px"
                                     visible="true"
                                 >
                                     <core:Item
-                                        key="{srvModel>key}"
-                                        text="{srvModel>text}"
+                                        key="{usage>code}"
+                                        text="{usage>code}"
                                     />
                                 </MultiComboBox>
-
-                                <Text
-                                    id="txtSrv"
-                                    visible="false"
-                                    class="sapUiSmallMarginTop"
-                                />
                             </VBox>
 
                             <!-- SPACE -->
@@ -177,21 +158,38 @@
                                     id="cbSpc"
                                     placeholder="All Space"
                                     selectionFinish=".onFilterChange"
-                                    items="{spcModel>/}"
+                                    items="{usage>/space}"
                                     width="250px"
                                     visible="true"
                                 >
                                     <core:Item
-                                        key="{spcModel>key}"
-                                        text="{spcModel>text}"
+                                        key="{usage>code}"
+                                        text="{usage>code}"
                                     />
                                 </MultiComboBox>
-
-                                <Text
-                                    id="txtSpc"
-                                    visible="false"
-                                    class="sapUiSmallMarginTop"
-                                />
+                            </VBox>
+                        </HBox>
+                        <HBox
+                            id="activeFilterBox"
+                            width="100%"
+                            justifyContent="End"
+                            class="sapUiSmallMarginTop"
+                        >
+                            <VBox >
+                            <Text
+                                id="txtActiveFilters"
+                                text="Active Filters: 0"
+                                class="sapUiSmallMarginBegin sapUiSmallMarginEnd"
+                                 
+                            />
+                            </VBox>
+                          <VBox >
+                            <Link
+                                id="lnkResetFilters"
+                                text="Reset Filters"
+                                press="onResetFiltersSku"
+                                class="sapUiSmallMarginEnd"
+                            />
                             </VBox>
                         </HBox>
                     </Panel>
@@ -201,7 +199,7 @@
                         justifyContent="SpaceBetween"
                         width="100%"
                         class="sapUiSmallMarginTop sapUiSmallMarginBottom"
-                        visible="false"
+                        visible="true"
                     >
                         <!-- Total Usage -->
                         <VBox class="kpiCard">
@@ -228,7 +226,6 @@
                                 />
                             </HBox>
                         </VBox>
-
 
                         <!-- subaccount -->
 
@@ -284,7 +281,6 @@
                         </VBox>
 
                         <!-- Subaccounts -->
-                        
 
                         <!-- Spaces -->
                         <VBox class="kpiCard">
@@ -313,46 +309,42 @@
                         </VBox>
                     </HBox>
                     <Panel
-    visible="false"
-    id="UsageDetails"
->
-    <headerToolbar>
-        <OverflowToolbar>
+                        visible="true"
+                        id="UsageDetails"
+                    >
+                        <headerToolbar>
+                            <OverflowToolbar>
+                                <!-- Left: Title -->
+                                <Title text="Usage Details" />
 
-            <!-- Left: Title -->
-            <Title text="Usage Details" />
+                                <!-- Left: Record Count -->
+                                <ObjectStatus
+                                    id="usageRecordCount"
+                                    text="0 Records"
+                                    state="Information"
+                                    inverted="false"
+                                    class="sapUiSmallMarginBegin"
+                                />
 
-            <!-- Left: Record Count -->
-            <ObjectStatus
-                id="usageRecordCount"
-                text="0 Records"
-                state="Information"
-                inverted="false"
-                class="sapUiSmallMarginBegin"
-            />
+                                <!-- Pushes button to right -->
+                                <ToolbarSpacer />
 
-            <!-- Pushes button to right -->
-            <ToolbarSpacer />
+                                <!-- Right: Download Button -->
+                                <Button
+                                    id="downloadUsageBtn"
+                                    icon="sap-icon://download"
+                                    text="Download"
+                                    type="Emphasized"
+                                    press=".onDownloadData"
+                                />
+                            </OverflowToolbar>
+                        </headerToolbar>
 
-            <!-- Right: Download Button -->
-            <Button
-                id="downloadUsageBtn"
-                icon="sap-icon://download"
-                text="Download"
-                type="Emphasized"
-                press=".onDownloadData"
-            />
-
-        </OverflowToolbar>
-    </headerToolbar>
-
-    <VBox
-        id="usageTableContainer"
-        height="600px"
-    />
-
-</Panel>
-
+                        <VBox
+                            id="usageTableContainer"
+                            height="600px"
+                        />
+                    </Panel>
                 </IconTabFilter>
 
                 <!-- secondtab -->
@@ -401,13 +393,7 @@
                                     width="15rem"
                                     placeholder="Select Month"
                                     change="handleChange"
-                                  
-                                    
                                 />
-
-
-                                
-
 
                                 <Button
                                     text="Load Data"
@@ -422,7 +408,7 @@
                         <HBox
                             justifyContent="SpaceBetween"
                             width="100%"
-                            visible="false"
+                            visible="true"
                             id="costtab"
                         >
                             <!-- Global Account -->
@@ -435,21 +421,16 @@
                                     id="globalAccountFilter"
                                     width="250px"
                                     placeholder=" All Global Account"
-                                    items="{globalAccountsModel>/items}"
-                                    selectionChange=".onFilterChangeCOST"
+                                    items="{cost>/globalcostdatadropdown}"
+                                    selectionFinish=".onFilterChangeCOST"
                                 >
                                     <core:Item
-                                        key="{globalAccountsModel>key}"
-                                        text="{globalAccountsModel>text}"
+                                        key="{cost>code}"
+                                        text="{cost>code}"
                                     />
                                 </MultiComboBox>
 
                                 <!-- TEXT for 1-value case -->
-                                <Text
-                                    id="globalAccountText"
-                                    visible="false"
-                                    class="sapUiSmallMarginTop"
-                                />
                             </VBox>
 
                             <!-- Subaccount -->
@@ -462,20 +443,14 @@
                                     id="subaccountFilter"
                                     width="250px"
                                     placeholder=" All Subaccount"
-                                    items="{subaccountsModel>/items}"
-                                    selectionChange=".onFilterChangeCOST"
+                                    items="{cost>/subcostdropdown}"
+                                    selectionFinish=".onFilterChangeCOST"
                                 >
                                     <core:Item
-                                        key="{subaccountsModel>key}"
-                                        text="{subaccountsModel>text}"
+                                        key="{cost>code}"
+                                        text="{cost>code}"
                                     />
                                 </MultiComboBox>
-
-                                <Text
-                                    id="subaccountText"
-                                    visible="false"
-                                    class="sapUiSmallMarginTop"
-                                />
                             </VBox>
 
                             <!-- Service -->
@@ -488,20 +463,14 @@
                                     id="serviceFilter"
                                     width="250px"
                                     placeholder=" All Service"
-                                    items="{servicesModel>/items}"
-                                    selectionChange=".onFilterChangeCOST"
+                                    selectionFinish=".onFilterChangeCOST"
+                                    items="{cost>/servicedropdown}"
                                 >
                                     <core:Item
-                                        key="{servicesModel>key}"
-                                        text="{servicesModel>text}"
+                                        key="{cost>code}"
+                                        text="{cost>code}"
                                     />
                                 </MultiComboBox>
-
-                                <Text
-                                    id="serviceText"
-                                    visible="false"
-                                    class="sapUiSmallMarginTop"
-                                />
                             </VBox>
 
                             <!-- Report Year Month -->
@@ -514,20 +483,14 @@
                                     id="reportMonthFilter"
                                     width="250px"
                                     placeholder=" All Report Year Month"
-                                    items="{reportMonthsModel>/items}"
-                                    selectionChange=".onFilterChangeCOST"
+                                    selectionFinish=".onFilterChangeCOST"
+                                    items="{cost>/reportyeardropdown}"
                                 >
                                     <core:Item
-                                        key="{reportMonthsModel>key}"
-                                        text="{reportMonthsModel>text}"
+                                        key="{cost>code}"
+                                        text="{cost>text}"
                                     />
                                 </MultiComboBox>
-
-                                <Text
-                                    id="reportMonthText"
-                                    visible="false"
-                                    class="sapUiSmallMarginTop"
-                                />
                             </VBox>
                         </HBox>
                     </Panel>
@@ -569,7 +532,6 @@
                     <Panel
                         class="sapUiSmallMarginTop"
                         id="CostAnalysis"
-                        visible="false"
                     >
                         <headerToolbar>
                             <OverflowToolbar>
@@ -583,7 +545,7 @@
                                     id="downloadCostBtn"
                                     icon="sap-icon://download"
                                     text="Download"
-                                   press=".onDownloadData"
+                                    press=".onDownloadData"
                                     type="Emphasized"
                                 />
                             </OverflowToolbar>
@@ -592,6 +554,7 @@
                         <VBox
                             id="costTableContainer"
                             height="450px"
+                            visible="true"
                         />
                     </Panel>
                 </IconTabFilter>
@@ -891,6 +854,159 @@
                             </HBox>
                         </VBox>
                     </VBox>
+                </IconTabFilter>
+
+                <!-- new added tab -->
+                <IconTabFilter
+                    icon="sap-icon://line-chart"
+                    text="new Tab"
+                    key="cost"
+                    design="Horizontal"
+                    iconColor="Critical"
+                >
+                    <Panel id="newiconTabbar">
+                        <headerToolbar>
+                            <OverflowToolbar>
+                                <Title text="Filter BY" />
+
+                                <ToolbarSpacer />
+
+                                <Label
+                                    text="From:"
+                                    class="sapUiTinyMarginEnd"
+                                />
+
+                                <DatePicker
+                                    id="FromDatepickernewtab"
+                                    displayFormat="MMMM, yyyy"
+                                    valueFormat="yyyy-MM-dd"
+                                    width="15rem"
+                                    placeholder="Select Month"
+                                    change="handleChange"
+                                    class="sapUiSmallMarginEnd"
+                                />
+
+                                <Label
+                                    text="To:"
+                                    class="sapUiTinyMarginEnd"
+                                />
+
+                                <DatePicker
+                                    id="ToDatepickernewtab"
+                                    displayFormat="MMMM, yyyy"
+                                    valueFormat="yyyy-MM-dd"
+                                    width="15rem"
+                                    placeholder="Select Month"
+                                    change="handleChange"
+                                />
+
+                                <Button
+                                    text="Load Data"
+                                    icon="sap-icon://refresh"
+                                    type="Emphasized"
+                                    class="sapUiMediumMarginBegin"
+                                    press=".costAnalysis"
+                                />
+                            </OverflowToolbar>
+                        </headerToolbar>
+
+                        <HBox
+                            justifyContent="SpaceBetween"
+                            width="100%"
+                            visible="true"
+                            id="costtabnewtab"
+                        >
+                            <!-- Global Account -->
+                            <VBox>
+                                <Label
+                                    text="Global Account"
+                                    class="sapUiSmallMarginEnd"
+                                />
+                                <MultiComboBox
+                                    id="newtab4"
+                                    width="250px"
+                                    placeholder=" All Global Account"
+                                    items="{cost>/globalcostdatadropdown}"
+                                    selectionFinish=".onFilterChangeCOST"
+                                >
+                                    <core:Item
+                                        key="{cost>code}"
+                                        text="{cost>code}"
+                                    />
+                                </MultiComboBox>
+
+                                <!-- TEXT for 1-value case -->
+                            </VBox>
+
+                            <!-- Subaccount -->
+                            <VBox>
+                                <Label
+                                    text="Subaccount"
+                                    class="sapUiSmallMarginEnd"
+                                />
+                                <MultiComboBox
+                                    id="newtab1"
+                                    width="250px"
+                                    placeholder=" All Subaccount"
+                                    items="{cost>/subcostdropdown}"
+                                    selectionFinish=".onFilterChangeCOST"
+                                >
+                                    <core:Item
+                                        key="{cost>code}"
+                                        text="{cost>code}"
+                                    />
+                                </MultiComboBox>
+                            </VBox>
+
+                            <!-- Service -->
+                            <VBox>
+                                <Label
+                                    text="Service"
+                                    class="sapUiSmallMarginEnd"
+                                />
+                                <MultiComboBox
+                                    id="newtab2"
+                                    width="250px"
+                                    placeholder=" All Service"
+                                    selectionFinish=".onFilterChangeCOST"
+                                    items="{cost>/servicedropdown}"
+                                >
+                                    <core:Item
+                                        key="{cost>code}"
+                                        text="{cost>code}"
+                                    />
+                                </MultiComboBox>
+                            </VBox>
+
+                            <!-- Report Year Month -->
+                            <VBox>
+                                <Label
+                                    text="Report Year Month"
+                                    class="sapUiSmallMarginEnd"
+                                />
+                                <MultiComboBox
+                                    id="newtab"
+                                    width="250px"
+                                    placeholder=" All Report Year Month"
+                                    selectionFinish=".onFilterChangeCOST"
+                                    items="{cost>/reportyeardropdown}"
+                                >
+                                    <core:Item
+                                        key="{cost>code}"
+                                        text="{cost>text}"
+                                    />
+                                </MultiComboBox>
+                            </VBox>
+                        </HBox>
+
+                        <HBox />
+                    </Panel>
+
+                    <Panel
+                        class="noRoundedPanel noPanelPadding noMargin smallTop"
+                    >
+                        <Title text="Filter BY" />
+                    </Panel>
                 </IconTabFilter>
             </items>
         </IconTabBar>
